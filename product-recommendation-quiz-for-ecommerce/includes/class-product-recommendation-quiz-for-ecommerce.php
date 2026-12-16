@@ -72,15 +72,15 @@ class Product_Recommendation_Quiz_For_Ecommerce {
 		define( 'PRQ_WOO_VERSION', $this->get_woo_version() );
 		define( 'PRQ_WP_VERSION', get_bloginfo( 'version' ) );
 
+		// A must-use plugin may set both first (a test store on a local RevenueHunt).
 		if ( self::is_development_environment( PRQ_STORE_URL ) ) {
-			// Development environment
-			// ssh -R 80:localhost:3000 ssh.localhost.run
-			define( 'PRQ_API_URL', 'https://xxx-xxx.localhost.run' );
-			define( 'PRQ_ADMIN_URL', 'http://localhost:9528' );
+			// Development environment (ssh -R 80:localhost:3000 ssh.localhost.run).
+			defined( 'PRQ_API_URL' ) || define( 'PRQ_API_URL', 'https://xxx-xxx.localhost.run' );
+			defined( 'PRQ_ADMIN_URL' ) || define( 'PRQ_ADMIN_URL', 'http://localhost:9528' );
 		} else {
-			// Production environment
-			define( 'PRQ_API_URL', 'https://api.revenuehunt.com' );
-			define( 'PRQ_ADMIN_URL', 'https://admin.revenuehunt.com' );
+			// Production environment.
+			defined( 'PRQ_API_URL' ) || define( 'PRQ_API_URL', 'https://api.revenuehunt.com' );
+			defined( 'PRQ_ADMIN_URL' ) || define( 'PRQ_ADMIN_URL', 'https://admin.revenuehunt.com' );
 		}
 
 		$this->plugin_name = 'product-recommendation-quiz-for-ecommerce';
@@ -224,18 +224,21 @@ class Product_Recommendation_Quiz_For_Ecommerce {
 		$health    = new Product_Recommendation_Quiz_For_Ecommerce_Site_Health();
 		$embeds    = new Product_Recommendation_Quiz_For_Ecommerce_Admin_Embeds_Page();
 		$global    = new Product_Recommendation_Quiz_For_Ecommerce_Front_Global_Embed();
-		$blocks    = new Product_Recommendation_Quiz_For_Ecommerce_Front_Embed_Blocks();
-		$operator  = new Product_Recommendation_Quiz_For_Ecommerce_Admin_Operator_Capture();
+		$blocks    = new Product_Recommendation_Quiz_For_Ecommerce_Front_Embed_Blocks( $delivery );
 
 		add_action( 'plugins_loaded', array( $i18n, 'load_plugin_textdomain' ) );
 		add_action( 'admin_enqueue_scripts', array( $menu, 'enqueue_scripts' ) );
 		add_action( 'admin_menu', array( $menu, 'my_plugin_menu' ) );
 		add_action( 'admin_menu', array( $embeds, 'add_menu' ) );
 		add_action( 'admin_init', array( $embeds, 'register_settings' ) );
-		add_action( 'admin_init', array( $operator, 'maybe_capture' ) );
 		add_action( 'wp_enqueue_scripts', array( $embed, 'enqueue_scripts' ) );
 		add_filter( 'script_loader_tag', array( $embed, 'add_async_to_embed_script' ), 10, 3 );
-		add_action( 'wp_footer', array( $global, 'render' ) );
+		if ( $delivery instanceof Product_Recommendation_Quiz_For_Ecommerce_V2_Delivery ) {
+			add_action( 'wp_enqueue_scripts', array( $delivery, 'site_wide' ) );
+			add_action( 'wp_footer', array( $delivery, 'footer' ), 9 );
+		} else {
+			add_action( 'wp_footer', array( $global, 'render' ) );
+		}
 		add_action( 'init', array( $shortcode, 'register' ) );
 		add_action( 'init', array( $block, 'register' ) );
 		add_action( 'init', array( $blocks, 'register' ) );

@@ -35,9 +35,11 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Oauth_Url_Builder {
 	 * @return string The WooCommerce authorization URL.
 	 */
 	public function prquiz_get_woocommerce_auth_url() {
-		$auth_base    = get_site_url( null, '/wc-auth/v1/authorize/' );
-		$return_url   = admin_url( 'admin.php?page=prqfw' );
-		$callback_url = PRQ_API_URL . '/api/v1/woocommerce/create';
+		$auth_base  = get_site_url( null, '/wc-auth/v1/authorize/' );
+		$return_url = admin_url( 'admin.php?page=prqfw' );
+
+		// Advertise 3.x capability; this flag does not authenticate the callback.
+		$callback_url = PRQ_API_URL . '/api/v1/woocommerce/create?prq_v2=1';
 
 		$params = array(
 			'app_name'     => 'Product Recommendation Quiz',
@@ -60,6 +62,14 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Oauth_Url_Builder {
 	 * @return string The OAuth URL with all required parameters.
 	 */
 	public function prquiz_get_oauth_url() {
+		$connection = Product_Recommendation_Quiz_For_Ecommerce_V2::connection();
+		if ( $connection ) {
+			// The admin who opens RevenueHunt becomes a contact of the account, as in V1 below.
+			( new Product_Recommendation_Quiz_For_Ecommerce_Admin_Operator_Capture() )->maybe_capture();
+			$url  = $connection['admin_url'] . '/auth/woocommerce?token=' . rawurlencode( Product_Recommendation_Quiz_For_Ecommerce_V2::admin_token( $connection, wp_get_current_user() ) );
+			$path = Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::selected_path();
+			return '' === $path ? $url : $url . '&to=' . rawurlencode( $path );
+		}
 		if ( Product_Recommendation_Quiz_For_Ecommerce::is_development_environment() ) {
 			$oauth_url = 'http://localhost:9528/public/woocommerce/oauth';
 		} else {
@@ -100,6 +110,21 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Oauth_Url_Builder {
 			'symbol'         => function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) : '',
 			'hmac'           => $hmac,
 		);
+
+		// The admin who opens RevenueHunt becomes a contact of the account (documented in the readme).
+		$current_user = wp_get_current_user();
+		if ( $current_user->exists() ) {
+			$params['operator']      = array(
+				'email'        => $current_user->user_email,
+				'display_name' => $current_user->display_name,
+				'first_name'   => get_user_meta( $current_user->ID, 'first_name', true ),
+				'last_name'    => get_user_meta( $current_user->ID, 'last_name', true ),
+				'roles'        => implode( ',', (array) $current_user->roles ),
+				'locale'       => get_user_locale( $current_user ),
+			);
+			$operator_data           = 'purpose=operator_capture&' . $data . '&operator_email=' . $current_user->user_email;
+			$params['operator_hmac'] = base64_encode( hash_hmac( 'sha256', $operator_data, $api_key, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- encodes an HMAC signature, not code.
+		}
 
 		// Use PHP_QUERY_RFC3986 so spaces are encoded as %20 and not +.
 		$query = http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );

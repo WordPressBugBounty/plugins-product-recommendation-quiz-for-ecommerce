@@ -79,6 +79,7 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Page {
 	 * @return void
 	 */
 	public function prquiz_authenticated_visit() {
+		wp_enqueue_script( 'prq-admin-reload', plugin_dir_url( __FILE__ ) . 'js/product-recommendation-quiz-for-ecommerce-admin-reload.js', array(), PRQ_PLUGIN_VERSION, true );
 		?>
 		<div class="wrap">
 			<img src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'img/revenuehunt-logo.png' ); ?>" width="24" height="24" alt="<?php esc_attr_e( 'RevenueHunt', 'product-recommendation-quiz-for-ecommerce' ); ?>" />
@@ -97,7 +98,7 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Page {
 				?>
 				</span>
 			</p>
-			<iframe title="<?php esc_attr_e( 'Product Recommendation Quiz for eCommerce', 'product-recommendation-quiz-for-ecommerce' ); ?>" src="<?php echo esc_url( $this->oauth_url_builder->prquiz_get_oauth_url() ); ?>" name="app-iframe" context="Main" class="prq-iframe"></iframe>
+			<iframe title="<?php esc_attr_e( 'Product Recommendation Quiz for eCommerce', 'product-recommendation-quiz-for-ecommerce' ); ?>" src="<?php echo esc_url( $this->oauth_url_builder->prquiz_get_oauth_url() ); ?>" name="app-iframe" context="Main" class="prq-iframe"<?php echo Product_Recommendation_Quiz_For_Ecommerce_V2::connection() ? ' allow="microphone" referrerpolicy="no-referrer"' : ''; ?>></iframe>
 		</div>
 		<?php
 	}
@@ -176,6 +177,13 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Page {
 		// Check WooCommerce is installed.
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			$this->diagnostics->woocommerce_missing();
+			return;
+		}
+
+		// A V2 connection already passed connect validation; do not run V1 API diagnostics.
+		if ( Product_Recommendation_Quiz_For_Ecommerce_V2::connection() ) {
+			nocache_headers();
+			$this->prquiz_authenticated_visit();
 			return;
 		}
 

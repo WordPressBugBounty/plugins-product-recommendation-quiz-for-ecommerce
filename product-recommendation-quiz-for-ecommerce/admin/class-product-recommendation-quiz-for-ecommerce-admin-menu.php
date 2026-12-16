@@ -63,7 +63,9 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Menu {
 	}
 
 	/**
-	 * Register the stylesheets and JavaScript for the admin area.
+	 * Register the stylesheet for the admin area.
+	 *
+	 * V2 adds its menu script and the Media Library on the RevenueHunt iframe page only.
 	 *
 	 * @since    1.0.0
 	 */
@@ -76,23 +78,24 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Menu {
 			'all'
 		);
 
-		$data_to_pass = array(
-			'shop'           => PRQ_STORE_URL,
-			'platform'       => 'woocommerce',
-			'channel'        => 'wordpress',
-			'plugin_version' => PRQ_PLUGIN_VERSION,
-			'woo_version'    => PRQ_WOO_VERSION,
-			'wp_version'     => PRQ_WP_VERSION,
-		);
-
-		wp_enqueue_script(
-			$this->plugin_name,
-			PRQ_ADMIN_URL . '/embed.js?shop=' . rawurlencode( PRQ_STORE_URL ),
-			array(),
-			PRQ_PLUGIN_VERSION,
-			true
-		);
-		wp_localize_script( $this->plugin_name, 'js_vars', $data_to_pass );
+		$connection = Product_Recommendation_Quiz_For_Ecommerce_V2::connection();
+		global $plugin_page;
+		if ( $connection && 'prqfw' === $plugin_page ) {
+			wp_enqueue_media();
+			// Also without menu items: the app's full-screen window still covers the whole admin.
+			$handle = $this->plugin_name . '-v2-nav';
+			wp_enqueue_script( $handle, plugin_dir_url( __FILE__ ) . 'js/product-recommendation-quiz-for-ecommerce-v2-nav.js', array( 'media-editor' ), $this->version, true );
+			wp_localize_script(
+				$handle,
+				'prqV2AdminNav',
+				array(
+					'adminUrl'    => $connection['admin_url'],
+					'paths'       => array_column( Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::items(), 'path' ),
+					'mediaTitle'  => __( 'Select media', 'product-recommendation-quiz-for-ecommerce' ),
+					'mediaButton' => __( 'Select', 'product-recommendation-quiz-for-ecommerce' ),
+				)
+			);
+		}
 	}
 
 	/**
@@ -111,5 +114,35 @@ class Product_Recommendation_Quiz_For_Ecommerce_Admin_Menu {
 			'dashicons-format-chat',
 			58
 		);
+		foreach ( Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::items() as $item ) {
+			add_submenu_page(
+				'prqfw',
+				esc_html( $item['label'] ),
+				esc_html( $item['label'] ),
+				'manage_options',
+				Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::menu_slug( $item['path'] ),
+				array( $this->admin_page, 'prquiz_options' )
+			);
+		}
+		if ( Product_Recommendation_Quiz_For_Ecommerce_V2::connection() ) {
+			add_filter( 'submenu_file', array( $this, 'current_submenu' ) );
+		}
+	}
+
+	/**
+	 * Keep WordPress's initial selection aligned with the requested V2 page.
+	 *
+	 * @param string|null $submenu_file WordPress's selected submenu.
+	 * @return string|null The matching V2 submenu, or the unchanged selection.
+	 */
+	public function current_submenu( $submenu_file ) {
+		global $plugin_page;
+		if ( 'prqfw' === $plugin_page ) {
+			$path = Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::selected_path();
+			if ( '' !== $path ) {
+				return Product_Recommendation_Quiz_For_Ecommerce_V2_Admin_Nav::menu_slug( $path );
+			}
+		}
+		return $submenu_file;
 	}
 }

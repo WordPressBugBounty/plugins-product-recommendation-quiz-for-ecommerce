@@ -3,9 +3,9 @@ Contributors: revenuehunt
 Donate link: https://revenuehunt.com/
 Tags: quiz, product recommendation, woocommerce, ecommerce, personalization
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.5.6
+Stable tag: 3.0.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,13 +110,35 @@ Visit our [FAQs page](https://revenuehunt.com/faqs/ "Frequently Asked Questions"
 
 This plugin connects to RevenueHunt to build and serve your product recommendation quiz. It relies on these external services:
 
-1. Quiz widget — On your storefront the plugin loads the quiz script from https://admin.revenuehunt.com/embed.js. When a shopper interacts with the quiz, their answers are sent to RevenueHunt to compute and display product recommendations. The script is not loaded on cart or checkout pages.
-2. Connection check — From the plugin's admin page only, your store domain is sent to https://api.revenuehunt.com/api/v1/woocommerce/check to verify that your store's REST API is reachable during setup.
-3. Account connection — During setup, your store's WooCommerce API credentials and connection identifiers are exchanged with RevenueHunt's servers to link your store to your RevenueHunt account.
+1. Quiz on your storefront — The quiz script ships with the plugin (front/js/embed.js, readable source). It shows each quiz in a frame loaded from https://preview.revenuehunt.com. When a shopper takes a quiz, their answers (and an email address, if your quiz asks for one) are sent to RevenueHunt to compute and display product recommendations. Errors in the quiz script are reported to https://api.revenuehunt.com so we can fix them. The script is not loaded on cart or checkout pages.
+2. Tracking you set up — If you turn on Meta Pixel, Google Analytics or Klaviyo in a quiz, quiz events (and, for Klaviyo, the email a shopper enters) are passed to the Meta Pixel, Google tag or Klaviyo script your site already loads. The plugin never loads those scripts itself.
+3. RevenueHunt app — The plugin's admin page shows the RevenueHunt app in a frame from https://admin.revenuehunt.com. Opening that page signs you in by sending your store's name, domain, admin email, country, currency, language and plugin version, and the email, name, roles and language of the WordPress user who opened it, who is added as a contact of your RevenueHunt account. In the block editor, the quiz block's preview shows the quiz in a frame from https://admin.revenuehunt.com. Nothing else is sent from admin pages.
+4. Connection check — From the plugin's admin page only, your store domain is sent to https://api.revenuehunt.com/api/v1/woocommerce/check to verify that your store's REST API is reachable during setup.
+5. Account connection — During setup, your store's WooCommerce API credentials and connection identifiers are exchanged with RevenueHunt's servers to link your store to your RevenueHunt account.
+
+Stores connected to the new RevenueHunt app use these services instead of the quiz widget above. The storefront code ships inside the plugin; nothing is loaded from RevenueHunt to run it.
+
+4. RevenueHunt app — In WordPress admin, the plugin's page shows the RevenueHunt app from https://admin.revenuehunt.com/v2, where you build quizzes and assistants.
+5. Quiz and assistant copies — When you publish, RevenueHunt sends a copy of each published quiz and assistant, and your storefront settings, to your store's REST API (signed requests). The plugin stores them in your uploads folder, and tells RevenueHunt where quizzes and assistants are placed on your site. WooCommerce sends each new or updated order to https://backend.revenuehunt.com (a webhook the plugin creates when you connect), so RevenueHunt can credit sales to the quiz or assistant that led to them.
+6. Shopper answers, assistant messages and visits — When a shopper takes a quiz or chats with an assistant, their answers, messages, the page address and anonymous visit and click events are sent to https://backend.revenuehunt.com to compute recommendations, write the assistant's replies and show your analytics.
+7. Error reports — If the quiz or assistant fails to load, the error, your store's RevenueHunt ID and the page address are sent to Sentry (https://sentry.io), which RevenueHunt uses to fix problems. Nothing is sent while things work. Sentry's privacy policy: https://sentry.io/privacy/.
+8. Fonts and images — A quiz whose design uses a Google font loads it from Google Fonts (https://fonts.googleapis.com; privacy policy: https://policies.google.com/privacy). A product with no image shows a placeholder image, and a phone number field shows country flags, both from https://cdn.shopify.com (privacy policy: https://www.shopify.com/legal/privacy).
 
 Data is sent to RevenueHunt only as needed to provide the quiz. For details, see RevenueHunt's Privacy Policy (https://revenuehunt.com/privacy/), Terms of Service (https://revenuehunt.com/tos/), and Security overview (https://revenuehunt.com/security/).
 
 == Changelog ==
+
+= 3.0.0 =
+* New - Works with the new RevenueHunt admin: build quizzes and store assistants on the plugin's Product Quiz page, with RevenueHunt's menu in the WordPress admin.
+* New - With the new admin, published quizzes and store assistants are kept on your site and served from it, with a RevenueHunt Assistant block for pages.
+* New - With the new admin, your WooCommerce catalogue syncs to RevenueHunt every night and on demand, through WooCommerce's scheduled actions.
+* New - With the new admin, quiz and assistant images can come from your WordPress Media Library.
+* New - Quiz pixel events (Google Analytics, Meta Pixel) wait for the visitor's marketing consent through the WP Consent API, and are not sent when the browser signals Global Privacy Control.
+* Dev - The storefront quiz script now ships with the plugin instead of loading from RevenueHunt's servers. It no longer loads Meta's Pixel script; quiz events go to the Pixel your site already loads.
+* Dev - The plugin no longer loads RevenueHunt's quiz script on WordPress admin pages.
+* Dev - The WordPress user who opens the RevenueHunt page is added as a contact when they open it, no longer in the background on other admin pages. See External services.
+* Dev - Tested up to WordPress 7.2 and WooCommerce 11.3.2.
+* Fix - Block settings are sanitized before the new admin's quiz button, popup, link and assistant blocks render them.
 
 = 2.5.6 =
 * Dev - Marked the quiz block and shortcode rendering as reviewed for the security scanner; attributes are sanitized and output-escaped (no functional change).
@@ -215,6 +237,9 @@ Data is sent to RevenueHunt only as needed to provide the quiz. For details, see
 * Fix - vulnerability issue
 
 == Upgrade Notice ==
+
+= 3.0.0 =
+Required for the new RevenueHunt admin; existing quizzes keep working. The quiz script now ships with the plugin and no longer loads Meta's Pixel: quiz events reach Meta only if your site loads the Pixel itself.
 
 = 2.3.0 =
 Major refactor release with code refactoring, security improvements, and enhanced maintainability. Recommended for all users.

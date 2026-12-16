@@ -15,7 +15,8 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Sends a low-frequency signed operator capture request to RevenueHunt.
+ * Sends a low-frequency signed operator capture request to RevenueHunt. Connected to V2 only: there the plugin page
+ * opens the new admin, so the capture can't ride the V1 admin frame's URL (see the OAuth URL builder).
  *
  * @package    Product_Recommendation_Quiz_For_Ecommerce
  * @subpackage Product_Recommendation_Quiz_For_Ecommerce/admin
